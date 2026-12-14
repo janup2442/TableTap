@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Card } from "@/components/ui";
 import { requirePageSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { MenuManager } from "./MenuManager";
 
 export const metadata = {
   title: "Menu | TableTap",
@@ -10,22 +11,27 @@ export const metadata = {
 async function MenuContent() {
   await connection();
   const session = await requirePageSession();
+  const supabase = await createClient();
+
+  const [{ data: categories }, { data: items }] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name, sort_order")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("menu_items")
+      .select("id, category_id, name, description, price_paise, image_path, is_veg, available, sort_order")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Menu</h1>
-        <p className="text-sm text-muted">
-          {session.role === "owner"
-            ? "Manage categories, menu items, photos, and availability (MVP task 4)."
-            : "Toggle item availability here once menu items are added (MVP task 4)."}
-        </p>
-      </div>
-
-      <Card>
-        <p className="text-sm text-muted">Menu management is coming next in MVP task 4.</p>
-      </Card>
-    </div>
+    <MenuManager
+      isOwner={session.role === "owner"}
+      categories={categories ?? []}
+      items={items ?? []}
+    />
   );
 }
 

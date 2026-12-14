@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Badge, Button, Card, Input, Stepper, VegMark, buttonClasses } from ".";
+import { Badge, Button, Card, Input, Sheet, Stepper, Toast, VegMark, buttonClasses } from ".";
 
 afterEach(cleanup);
 
@@ -76,5 +76,28 @@ describe("Card and Badge", () => {
       </Card>,
     );
     expect(screen.getByText("Paid").className).toContain("bg-success-soft");
+  });
+});
+
+describe("Sheet and Toast", () => {
+  it("renders Sheet title and closes on button click", () => {
+    const onClose = vi.fn();
+    render(
+      <Sheet open onClose={onClose} title="Edit item">
+        <p>Form body</p>
+      </Sheet>,
+    );
+    expect(screen.getByText("Edit item")).toBeDefined();
+    expect(screen.getByText("Form body")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders Toast message and dismisses", () => {
+    const onDismiss = vi.fn();
+    render(<Toast message="Saved" tone="success" onDismiss={onDismiss} />);
+    expect(screen.getByRole("status").textContent).toContain("Saved");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
