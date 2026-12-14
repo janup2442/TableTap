@@ -7,7 +7,6 @@ const allOk = (): CheckFns => ({
   auth: async () => ({ ok: true }),
   storage: async () => ({ ok: true }),
   razorpay: async () => ({ ok: true }),
-  cron: async () => ({ ok: true, detail: "last run 2026-01-01T00:00:00Z" }),
 });
 
 const fixedNow = () => new Date("2026-01-02T03:04:05.000Z");

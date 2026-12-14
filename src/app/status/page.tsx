@@ -10,7 +10,6 @@ const LABELS = {
   auth: "Auth configured",
   storage: "Storage bucket reachable",
   razorpay: "Razorpay keys configured",
-  cron: "Last cron run",
 } as const;
 
 async function Checks() {
