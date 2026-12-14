@@ -1,9 +1,9 @@
 # Tasks: TableTap MVP
 
-One branch and pull request per task. Each task ends green on lint, typecheck and tests, with a Vercel preview checked against its "Check on preview" list before merging. Migrations are applied to the hosted project only after the user says yes.
+All tasks are committed to the `mvp` branch and pushed after each task. Each task ends green on lint, typecheck and tests, with the `mvp` Vercel preview checked against its "Check on preview" list. One final pull request from `mvp` to `main` is opened by the user at the end. Migrations are applied to the hosted project only after the user says yes.
 
-- [ ] 1. Foundation: UI kit, security headers, Playwright
-  - Build `components/ui/` primitives (Button, Card, Badge, Input, Stepper, VegMark, Sheet, Toast) with theme tokens, plus `lib/money.ts` and `lib/log.ts`.
+- [x] 1. Foundation: UI kit, security headers, Playwright
+  - Build `components/ui/` primitives (Button, Card, Badge, Input, Stepper, VegMark; Sheet and Toast are added in the task that first needs them) with theme tokens, plus `lib/money.ts` and `lib/log.ts`.
   - Add security headers and the `/media/:path*` rewrite in `next.config.ts`.
   - Add Playwright with phone and laptop projects and one smoke test of `/`. Add a `test:e2e` script that takes the base URL from `E2E_BASE_URL`.
   - Replace the placeholder home page with a TableTap-branded "menu coming soon" page that uses the kit.

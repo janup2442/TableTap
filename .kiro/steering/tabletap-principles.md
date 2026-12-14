@@ -21,4 +21,4 @@ Full product spec: #[[file:TableTap-Spec.md]]
   - Light theme only. Never use `dark:` variants or `prefers-color-scheme`.
   - Visual reference: HungerBox. Deep indigo primary, lavender soft buttons and chips, white cards on light grey, veg or non-veg marks, sticky cart bar, clear order status. Use only the theme tokens in `globals.css` (`primary`, `primary-soft`, `page`, `surface`, `line`, `ink`, `muted`, status and accent colors). Never hard-code hex colors in components. Never copy HungerBox's logo or images.
 - Every task ships with tests (Vitest for units, Playwright for e2e) and passes lint and typecheck.
-- One branch and pull request per task. Vercel preview deploy is checked before merging to `main`.
+- Workflow during the MVP: all work happens on the long-lived branch `mvp`, one commit (or a few) per task, pushed after each task. The Vercel preview for `mvp` is checked after every push. Do not open pull requests or merge into `main`; the user does one final PR from `mvp` to `main` later. Never push to `main` directly.
