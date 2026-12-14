@@ -3,12 +3,25 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card, Input, Sheet, Toast, cn, type ToastTone } from "@/components/ui";
+import { buildPrintableQrSheetHtml } from "@/lib/tables/qr";
 import {
   createTableAction,
   deleteOrDeactivateTableAction,
   renameTableAction,
   setTableActiveAction,
 } from "./actions";
+
+function downloadTextFile(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
 export type TableItem = {
   id: string;
@@ -141,9 +154,24 @@ export function TablesManager({
 
           <div className="flex flex-wrap gap-2">
             {activeTables.length > 0 ? (
-              <Button type="button" variant="outline" onClick={() => window.print()}>
-                Print QR sheet
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    downloadTextFile(
+                      "tabletap-qr-sheet.html",
+                      buildPrintableQrSheetHtml(cafeName, activeTables),
+                      "text/html;charset=utf-8",
+                    )
+                  }
+                >
+                  Save QR sheet
+                </Button>
+                <Button type="button" variant="outline" onClick={() => window.print()}>
+                  Print QR sheet
+                </Button>
+              </>
             ) : null}
             <Button type="button" variant="primary" onClick={openAddSheet}>
               + Add table
@@ -208,6 +236,22 @@ export function TablesManager({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {table.active ? (
+                      <Button
+                        type="button"
+                        variant="soft"
+                        disabled={busy}
+                        onClick={() =>
+                          downloadTextFile(
+                            `table-${table.number}-qr.svg`,
+                            table.qrSvg,
+                            "image/svg+xml;charset=utf-8",
+                          )
+                        }
+                      >
+                        Download QR
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant="outline"

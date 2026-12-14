@@ -34,7 +34,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: build a small menu with photos on a phone and on a laptop.
   - Requirements: 3
 
-- [ ] 5. Tables and printable QR codes
+- [x] 5. Tables and printable QR codes
   - Tables CRUD, deactivate instead of delete when orders exist, print sheet with QR codes (`qrcode` package, SVG).
   - Set `NEXT_PUBLIC_SITE_URL` in Vercel.
   - Check on preview: print preview shows one QR per table, scanning opens `/t/<n>`.

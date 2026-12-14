@@ -74,7 +74,7 @@ export function DashboardShell({
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-page md:flex-row">
+    <div className="flex min-h-full flex-1 flex-col bg-page print:block print:bg-surface md:flex-row">
       {/* Desktop/tablet side navigation */}
       <aside className="hidden print:hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-surface md:p-4">
         <div className="flex items-center justify-between gap-2 pb-4">

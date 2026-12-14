@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createTableSchema, renameTableSchema } from "@/lib/validation/tables";
 import {
+  buildPrintableQrSheetHtml,
   buildTableQrUrl,
   DEFAULT_SITE_URL,
   generateTableQrSvg,
@@ -48,5 +49,23 @@ describe("resolveTableDeleteStrategy", () => {
     expect(resolveTableDeleteStrategy(0)).toBe("delete");
     expect(resolveTableDeleteStrategy(1)).toBe("deactivate");
     expect(resolveTableDeleteStrategy(15)).toBe("deactivate");
+  });
+});
+
+describe("buildPrintableQrSheetHtml", () => {
+  it("escapes cafe text and embeds each active table QR card", () => {
+    const html = buildPrintableQrSheetHtml("Brew & Bite", [
+      {
+        number: 3,
+        label: "Window <1>",
+        qrUrl: "https://tabletap-psi.vercel.app/t/3",
+        qrSvg: "<svg><rect/></svg>",
+      },
+    ]);
+    expect(html).toContain("Brew &amp; Bite");
+    expect(html).toContain("Table 3");
+    expect(html).toContain("Window &lt;1&gt;");
+    expect(html).toContain("<svg><rect/></svg>");
+    expect(html).toContain("@media print");
   });
 });
