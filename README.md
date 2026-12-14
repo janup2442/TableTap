@@ -5,6 +5,7 @@ A no-install ordering web app for a small café: menu, table QR ordering, pre-ar
 - Business brief: [TableTap.md](TableTap.md)
 - Product and technical spec: [TableTap-Spec.md](TableTap-Spec.md)
 - Kiro specs: [.kiro/specs](.kiro/specs)
+- Handoff for coding agents (context, rules, state, next steps): [HANDOFF.md](HANDOFF.md)
 
 ## Stack
 
