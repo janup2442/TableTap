@@ -219,7 +219,31 @@ As a customer, I open the website or scan a table QR code and see the café's me
   - A sticky bottom bar showing item count and total, with a "View cart" or "Checkout" button.
   - Order tracking as clear steps (Waiting, Accepted, Preparing, Ready), with a large order number and the estimated wait.
   - One strong brand color for primary actions. Green for success and "Ready", red for errors and rejections.
-  - Use TableTap's own name, colors and images. Never copy HungerBox's logo, illustrations or screenshots.
+  - Use TableTap's own name and images. Never copy HungerBox's logo, illustrations or screenshots.
+- **Theme (similar to HungerBox, chosen by the product owner):** tokens live in `src/app/globals.css` and are used as Tailwind classes (`bg-primary`, `text-muted`, `bg-primary-soft` and so on).
+
+  | Token | Value | Use |
+  | --- | --- | --- |
+  | `primary` | `#3b1a8f` deep indigo | Primary buttons, links, prices, active chip text, accent bars |
+  | `primary-soft` | `#efebfb` lavender | "Add" button, quantity stepper, active category chip, soft badges |
+  | `page` | `#f5f5f7` | App background |
+  | `surface` | `#ffffff` | Cards, header, side panels |
+  | `line` | `#e6e4ee` | Borders and dividers |
+  | `ink` / `muted` | `#1c1b22` / `#6b6878` | Main and secondary text |
+  | `success`, `warning`, `danger` (+ `-soft`) | green, amber, red | Status badges: Ready and Paid, Pending, Rejected and Failed |
+  | `veg` / `nonveg` | `#1b8a3a` / `#a0332b` | Square veg mark, triangle non-veg mark |
+  | `accent-yellow`, `accent-coral`, `accent-lime`, `accent-peach` | decorative | Illustrations, login panel shapes, suggestion cards. Never for text |
+
+- **Patterns from the reference screens:**
+  - **Header:** white bar with a back arrow and page title on inner pages, and a thin bottom border.
+  - **Menu:** on phones, one column with sticky horizontal category chips. On laptops, three columns: category list on the left, items in the middle, cart summary with a full-width "View cart" button on the right.
+  - **Item row:** veg or non-veg mark, name, one-line description with "more", price in `primary`, optional square photo on the right with the "Add" pill or stepper overlapping its bottom edge.
+  - **Stepper:** lavender pill `− 1 +` in `primary`.
+  - **Cart and checkout:** grouped white cards. On laptops, a right panel holds "Total bill" (price in `primary`) and the primary pay button.
+  - **Order details:** a status card with an icon and plain-language status, then a detailed bill card. Info blocks have a thin `primary` bar on the left. Payment state appears as a soft green "Success" badge.
+  - **Order history:** stacked white cards with summary, total, date and a small status label.
+  - **Login and setup:** on laptops, a split screen with an indigo panel (TableTap name and decorative accent shapes) next to a white form panel. On phones, only the form, with a short indigo header.
+  - **Shape:** cards `rounded-xl` with a 1 px `line` border or a soft shadow. Buttons `rounded-lg`, 44 px minimum height.
 - **Touch and text:** buttons and inputs at least 44 px high, body text at least 16 px on phones, prices in `₹` formatted from paise.
 - **Observability:** Structured server logs for payment and webhook events. No personal data in logs beyond order IDs.
 

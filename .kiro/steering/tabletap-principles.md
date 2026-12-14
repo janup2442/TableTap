@@ -19,6 +19,6 @@ Full product spec: #[[file:TableTap-Spec.md]]
   - Style only with Tailwind CSS utility classes and the theme tokens in `src/app/globals.css`. No other CSS frameworks or component kits.
   - Mobile first for every page, customer and dashboard alike. Design for a 360 px wide phone first, then add `sm:`, `md:` and `lg:` layouts for tablets and laptops.
   - Light theme only. Never use `dark:` variants or `prefers-color-scheme`.
-  - Visual reference: HungerBox-style food ordering (clean white cards, category chips, veg or non-veg marks, sticky cart bar, clear order status steps). Use TableTap's own colors and assets, never HungerBox's logo or images.
+  - Visual reference: HungerBox. Deep indigo primary, lavender soft buttons and chips, white cards on light grey, veg or non-veg marks, sticky cart bar, clear order status. Use only the theme tokens in `globals.css` (`primary`, `primary-soft`, `page`, `surface`, `line`, `ink`, `muted`, status and accent colors). Never hard-code hex colors in components. Never copy HungerBox's logo or images.
 - Every task ships with tests (Vitest for units, Playwright for e2e) and passes lint and typecheck.
 - One branch and pull request per task. Vercel preview deploy is checked before merging to `main`.
