@@ -6,7 +6,7 @@
   - Add `.github/workflows/ci.yml` that runs install, lint, typecheck and test on pull requests and on pushes to `main`.
   - Requirements: 9.1
 
-- [ ] 2. Create the database migration
+- [x] 2. Create the database migration
   - Write `supabase/migrations/0001_smoke.sql` with the tables, RLS policies, Realtime publication and storage bucket from the design.
   - Ask the user before applying it to the hosted project with the Supabase connector. Insert two sample `smoke_items`.
   - Run security advisors and fix any warnings on the new tables.
