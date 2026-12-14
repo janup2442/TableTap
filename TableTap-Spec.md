@@ -28,8 +28,11 @@ Goal of the MVP: a customer can order and pay through a QR code or before arrivi
 | Frontend and backend | Next.js (App Router, TypeScript), deployed on Vercel free tier |
 | Data, auth, realtime, storage | Supabase (free tier). Project URL: `https://vufrcckeqdsddoglbnmo.supabase.co` (project ref `vufrcckeqdsddoglbnmo`) |
 | Payments | Razorpay (UPI and cards) in **test mode only** for the MVP and beta. No real money moves. Cash for dine-in. Switching to live mode is a later, separate change |
-| Hosting plans | Build on the Vercel and Supabase free tiers. Move to paid plans (at least Vercel Pro) before the beta, because the Vercel Hobby plan is for non-commercial use. The beta is a limited test with one café, not a public launch |
-| Unpaid order expiry | An online order not paid within **100 seconds** is cancelled. No scheduled job: Razorpay Checkout closes itself after 100 seconds, and the server treats older `pending_payment` orders as cancelled whenever it reads or changes them. A payment captured after expiry is refunded automatically |
+| Hosting plans | Build and run the first beta on the Vercel and Supabase free tiers. The first beta is one client café whose owner and customers are team members who know the app is under test, with test-mode payments only. Move to paid plans (Vercel Pro, Supabase Pro) before opening the beta to more cafés |
+| Keeping Supabase awake | The developer keeps the project active by hand. The daily keep-alive cron stays as a free safety net |
+| Skeleton spec | Skeleton tasks 1 to 3 are done and reused (scaffold, CI, Supabase clients, `/api/health`). Skeleton tasks 4 to 10 are skipped to save effort. Their checks (auth, storage, Razorpay, realtime, cron, QR) are covered by MVP tasks 3 to 11 on Vercel previews |
+| Real-use standard | Build everything as if a real café owner and real customers use it: complete flows, error states, mobile layout and accessibility. Only payments are simulated (test mode) |
+| Unpaid order expiry | An online order not paid within **15 minutes** is cancelled. No scheduled job: Razorpay Checkout closes itself after 15 minutes, and the server treats older `pending_payment` orders as cancelled whenever it reads or changes them. A payment captured after expiry is refunded automatically |
 | Network access to Supabase | Some Indian broadband ISPs block `supabase.co` (confirmed on the developer's broadband; mobile data works). The browser never calls Supabase directly for data, auth or images. Everything goes through the app's own domain. Live updates use Supabase Realtime when it connects and fall back to polling the app's API |
 | Rate limiting | A small Postgres table counts order attempts per IP per time window, because serverless instances do not share memory |
 | Menu images | Resized in the browser before upload: max 800 px wide, WebP, max 2 MB |
@@ -116,9 +119,9 @@ As a customer, I open the website or scan a table QR code and see the café's me
 ### US-4 (P1): Place an order paying online
 - Given I choose "Pay online" (dine-in or pickup), the order is created as `pending_payment` and Razorpay Checkout opens.
 - On successful payment, the order becomes `placed` with payment status `paid` and appears on the staff dashboard.
-- If payment fails or I close the checkout, the order stays hidden from the kitchen. I can retry payment from the order page until the 100 seconds run out.
+- If payment fails or I close the checkout, the order stays hidden from the kitchen. I can retry payment from the order page until the 15 minutes run out.
 - If I close the browser after paying, the webhook still marks the order paid and placed.
-- Razorpay Checkout closes after 100 seconds. An online order not paid within 100 seconds of creation is cancelled, and the order page offers to start a new order with the same cart.
+- Razorpay Checkout closes after 15 minutes. An online order not paid within 15 minutes of creation is cancelled, and the order page offers to start a new order with the same cart.
 - If a payment is captured after the order was cancelled, the payment is refunded automatically and the order page shows the refund.
 
 ### US-5 (P1): Pickup order
@@ -190,7 +193,7 @@ As a customer, I open the website or scan a table QR code and see the café's me
 | FR-13 | Owner-only routes reject staff users, both in the UI and the API |
 | FR-14 | Order creation is rate limited per IP (counter stored in Postgres) and carries a hidden honeypot field |
 | FR-15 | Staff and customer pages show live updates through Supabase Realtime when the browser can connect, and otherwise poll the app's API every 5 seconds |
-| FR-16 | A `pending_payment` order older than 100 seconds is treated as `cancelled`. The server enforces this on every read and write of the order, with no scheduled job. Verify and webhook handlers never move an expired order to `placed`; a late captured payment is refunded |
+| FR-16 | A `pending_payment` order older than 15 minutes is treated as `cancelled`. The server enforces this on every read and write of the order, with no scheduled job. Verify and webhook handlers never move an expired order to `placed`; a late captured payment is refunded |
 | FR-18 | The browser never calls `*.supabase.co` for data, auth or Storage. Login and logout run on the server. Menu images are served from the app's own domain |
 | FR-17 | A scheduled job pings the database daily so the free project does not pause |
 
@@ -214,7 +217,7 @@ Statuses: `pending_payment`, `placed`, `accepted`, `preparing`, `ready`, `comple
 | (new, online) | `pending_payment` | Customer checkout |
 | (new, cash dine-in) | `placed` | Customer checkout |
 | `pending_payment` | `placed` | Payment verified or `payment.captured` webhook |
-| `pending_payment` | `cancelled` | Payment failed, or 100-second expiry (checked on read and write) |
+| `pending_payment` | `cancelled` | Payment failed, or 15-minute expiry (checked on read and write) |
 | `placed` | `accepted` | Staff or owner |
 | `placed` | `rejected` | Staff or owner (refund if paid) |
 | `accepted` | `preparing` | Staff or owner |
@@ -263,7 +266,7 @@ Key choices:
 - **The browser never calls `*.supabase.co` for data, auth or images**, because some Indian ISPs block that domain. Pages read data through Server Components and API routes. Login and logout are Server Actions, and the session lives in cookies on the app's domain. Menu images are served from `/media/<path>`, which `next.config.ts` rewrites on the server to the public `menu-images` bucket.
 - **Staff screens** try Supabase Realtime (Postgres Changes) under authenticated RLS. If the websocket does not connect within a few seconds, or drops, the screen polls the app's API every 5 seconds.
 - **Customer live updates** try the Realtime Broadcast channel `order:<token>`, sent by the server after each change, and otherwise poll `GET /api/orders/[token]` every 5 seconds.
-- **No scheduled job for expiry.** `pending_payment` orders older than 100 seconds are treated as cancelled on every read and write (see FR-16).
+- **No scheduled job for expiry.** `pending_payment` orders older than 15 minutes are treated as cancelled on every read and write (see FR-16).
 - **Payments:** the server creates the Razorpay order, the browser opens Checkout, and the server verifies the signature and also handles the webhook.
 
 ## 11. Data Model
@@ -321,7 +324,7 @@ Row Level Security:
 | `POST /api/orders` | None, rate limited | Validate and create an order. Returns `{ token, razorpay? }` |
 | `GET /api/orders/[token]` | Token | Order status, items, estimate |
 | `POST /api/payments/verify` | Token | Verify the Razorpay signature, mark paid |
-| `POST /api/orders/[token]/retry-payment` | Token | Reopen payment for an unpaid order that has not expired (rejects with 409 after 100 seconds) |
+| `POST /api/orders/[token]/retry-payment` | Token | Reopen payment for an unpaid order that has not expired (rejects with 409 after 15 minutes) |
 | `POST /api/webhooks/razorpay` | Razorpay signature | Handle `payment.captured`, `payment.failed`, refund events |
 | `PATCH /api/staff/orders/[id]/status` | Staff or owner | Change status (server-validated transitions) |
 | `POST /api/staff/orders/[id]/mark-paid` | Staff or owner | Mark a cash order paid |
@@ -354,11 +357,11 @@ Row Level Security:
 ## 13. Payment Integration Details (Razorpay)
 
 1. `POST /api/orders` stores the order as `pending_payment`, then calls the Razorpay Orders API with the server-computed amount. The response includes the Razorpay order ID and the public key ID.
-2. The browser opens Razorpay Checkout with `timeout` set to the seconds left before the 100-second expiry, so Checkout closes itself in time.
+2. The browser opens Razorpay Checkout with `timeout` set to the seconds left before the 15-minute expiry, so Checkout closes itself in time.
 3. On success, the browser posts `razorpay_order_id`, `razorpay_payment_id` and `razorpay_signature` to `/api/payments/verify`. The server checks `HMAC_SHA256(order_id + "|" + payment_id, key_secret)` and marks the order paid and `placed`.
 4. The webhook `payment.captured` does the same, using the HMAC of the raw body and the webhook secret. It records the event ID in `payment_events` and skips duplicates.
 5. A rejected paid order calls the Razorpay refund API, sets `refund_pending`, and moves to `refunded` on the refund webhook.
-6. Both the verify route and the webhook move an order to `placed` only if it is still `pending_payment` and younger than 100 seconds. If a valid captured payment arrives for an expired or cancelled order, the server refunds it, sets `refund_pending`, and keeps the order `cancelled`.
+6. Both the verify route and the webhook move an order to `placed` only if it is still `pending_payment` and younger than 15 minutes. If a valid captured payment arrives for an expired or cancelled order, the server refunds it, sets `refund_pending`, and keeps the order `cancelled`.
 7. The MVP and the beta run in Razorpay **test mode only** (test cards and test UPI IDs, no real money). Going live later means completing the café's KYC, switching to live keys, and registering the live webhook URL.
 
 ## 14. Implementation Tasks
@@ -375,11 +378,13 @@ Each task produces a working, demonstrable result and includes its tests.
 | 6 | Public menu site and cart | Customer browses and builds a cart |
 | 7 | Order placement (cash dine-in) and tracking page | End-to-end order without online payment |
 | 8 | Staff dashboard with live queue and status updates | Staff update orders and the customer sees it live |
-| 9 | Razorpay payments, webhook, cash marking, refunds, 100-second expiry | Paid orders reach the kitchen, refunds work |
+| 9 | Razorpay payments, webhook, cash marking, refunds, 15-minute expiry | Paid orders reach the kitchen, refunds work |
 | 10 | Payment tracking, order monitoring, sales reports | Owner sees history and reports, CSV export |
 | 11 | Hardening, "My orders", keep-alive cron, launch checklist | Production-ready walkthrough |
 
-Details for each task (objective, guidance, tests, demo) are in the planning conversation and follow the stories in section 6.
+Details for each task (objective, guidance, tests, demo) are in `.kiro/specs/tabletap-mvp/` and follow the stories in section 6.
+
+Already done through skeleton tasks 1 to 3: the Next.js scaffold, CI (lint, typecheck, tests), Vercel deploys, Supabase clients and `/api/health`. MVP task 1 only adds what is missing (Playwright, security headers). MVP task 2 starts with a migration that drops the `smoke_*` objects.
 
 ## 15. Testing Strategy
 
@@ -421,9 +426,9 @@ Deployment flow: push to GitHub, Vercel builds and deploys. Database changes are
 | Estimate is a rough queue count, not real prep time | Accepted for the MVP. Owner can tune the two settings |
 | Razorpay KYC and settlement for the café | Not needed: MVP and beta stay in test mode. Needed before live mode. Owner action |
 | ISPs block `supabase.co` | Browser uses only the app's domain (FR-18). Realtime is optional with polling fallback. Check every release on a blocked broadband connection |
-| 100 seconds is short for UPI (switching apps, entering a PIN) | Accepted for the beta. The limit is one constant on the server. A payment that lands after expiry is refunded, so no money is lost |
-| Vercel Hobby is for non-commercial use | Move to Vercel Pro before the beta |
-| Polling adds requests when Realtime is blocked | 5-second polls from a few phones and one dashboard fit the Pro plan. Polling stops when the page is hidden or the order is finished |
+| Customer leaves an unpaid order open | Expires after 15 minutes (one server constant, `PAYMENT_WINDOW_SECONDS`). Because expiry needs no scheduled job, the free tier does not limit this value. A payment that lands after expiry is refunded, so no money is lost |
+| Vercel Hobby is for non-commercial use | The first beta uses test payments with team members only. Move to Vercel Pro before any wider or paying use |
+| Polling adds requests when Realtime is blocked | 5-second polls from a few phones and one dashboard stay well inside the free-tier request limits for one café. Polling stops when the page is hidden or the order is finished |
 | Customers could spam orders | Rate limiting, honeypot, online orders hidden until paid |
 | Shared staff login cannot show who did what | Accepted for the MVP |
 | Refund timing and failure handling | Show `refund_pending` and let the owner retry from the dashboard |
