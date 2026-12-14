@@ -31,13 +31,13 @@ async function Checks() {
               </span>
               <span>{LABELS[name]}</span>
               {check.detail ? (
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">{check.detail}</span>
+                <span className="text-sm text-zinc-600">{check.detail}</span>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">Checked at {report.checkedAt}</p>
+      <p className="text-sm text-zinc-600">Checked at {report.checkedAt}</p>
     </>
   );
 }

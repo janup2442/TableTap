@@ -56,7 +56,7 @@ Goal of the MVP: a customer can order and pay through a QR code or before arrivi
 4. **Payment confirmation comes from Razorpay.** The webhook is authoritative. The client callback is an optimization.
 5. **Secure by default.** Row Level Security on every table. The service role key stays on the server. Secrets live in environment variables only. Validate all input at API boundaries.
 6. **Idempotent and safe to retry.** Webhooks, status updates and order creation tolerate duplicates.
-7. **Mobile first.** Customers use phones. Staff use a phone or a tablet.
+7. **Mobile first.** Customers use phones. The owner and staff mostly use a laptop or tablet, but every page, including the dashboard, must work fully on a phone.
 8. **Free-tier aware.** Stay within Vercel and Supabase free limits. Keep the Supabase project from pausing.
 9. **Tested behavior.** Every task ships with tests and a demonstrable result.
 10. **Small, reversible changes.** Database changes go through versioned migrations.
@@ -206,6 +206,21 @@ As a customer, I open the website or scan a table QR code and see the café's me
 - **Privacy:** Only a name and phone number are collected from customers. The phone number is visible only to owner and staff.
 - **Accessibility:** Keyboard and screen reader usable, minimum 4.5:1 contrast, touch targets of at least 44 px.
 - **Browser support:** Current Chrome, Safari and Firefox on mobile, and the latest desktop Chrome and Edge for the dashboard.
+
+### UI and design
+
+- **Styling:** Tailwind CSS (v4) utility classes only. Colors, radius and font come from theme tokens in `src/app/globals.css`, so the look can change in one place. No other CSS framework or component kit.
+- **Mobile first everywhere:** every page is designed for a 360 px wide phone first, then extended with `sm:`, `md:` and `lg:` layouts. The dashboard uses one column on phones, columns side by side on tablets and laptops. No horizontal scrolling at 360 px.
+- **Light theme only:** white and light-grey surfaces with dark text. No dark mode, no `dark:` variants, no `prefers-color-scheme` styles. The page declares `color-scheme: light` so form controls stay light.
+- **Visual reference: HungerBox** (corporate cafeteria ordering). Borrow the patterns, not the brand:
+  - Clean white cards with soft shadows and rounded corners on a light-grey page.
+  - Horizontal, sticky category chips above the menu.
+  - Item rows with a square photo, name, price, veg or non-veg mark, and an "Add" button that turns into a quantity stepper.
+  - A sticky bottom bar showing item count and total, with a "View cart" or "Checkout" button.
+  - Order tracking as clear steps (Waiting, Accepted, Preparing, Ready), with a large order number and the estimated wait.
+  - One strong brand color for primary actions. Green for success and "Ready", red for errors and rejections.
+  - Use TableTap's own name, colors and images. Never copy HungerBox's logo, illustrations or screenshots.
+- **Touch and text:** buttons and inputs at least 44 px high, body text at least 16 px on phones, prices in `₹` formatted from paise.
 - **Observability:** Structured server logs for payment and webhook events. No personal data in logs beyond order IDs.
 
 ## 9. Order Lifecycle
