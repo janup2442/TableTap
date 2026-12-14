@@ -7,12 +7,12 @@
   - Requirements: 9.1
 
 - [x] 2. Create the database migration
-  - Write `supabase/migrations/0001_smoke.sql` with the tables, RLS policies, Realtime publication and storage bucket from the design.
+  - Write `supabase/migrations/<version>_smoke.sql` (applied as `20261214114420_smoke.sql`) with the tables, RLS policies, Realtime publication and storage bucket from the design.
   - Ask the user before applying it to the hosted project with the Supabase connector. Insert two sample `smoke_items`.
   - Run security advisors and fix any warnings on the new tables.
   - Requirements: 2.1, 4.3
 
-- [ ] 3. Add the Supabase clients and the health route
+- [x] 3. Add the Supabase clients and the health route
   - Add server, browser and service-role clients (`lib/supabase/*`). The service-role client must import `server-only`.
   - Build `GET /api/health` and `/status` with separate checks for database, auth, storage, Razorpay config and last cron run.
   - Unit test the health response shape with mocked checks.
