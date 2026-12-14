@@ -19,7 +19,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: `/status` passes.
   - Requirements: 1.5, 1.6, 3.2, 6.2, 6.6, 9.3
 
-- [ ] 3. Auth, one-time setup and role guards
+- [x] 3. Auth, one-time setup and role guards
   - `/setup`, `/login`, logout, `src/proxy.ts`, `lib/auth`, dashboard layout with nav (bottom tabs on phones, side nav on `md`).
   - Settings page: café profile and logo, wait-time settings, accepting-orders switch, staff login create and reset.
   - Set Supabase Auth Site URL and redirect URLs to the production and preview domains.
