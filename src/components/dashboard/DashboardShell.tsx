@@ -76,7 +76,7 @@ export function DashboardShell({
   return (
     <div className="flex min-h-full flex-1 flex-col bg-page md:flex-row">
       {/* Desktop/tablet side navigation */}
-      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-surface md:p-4">
+      <aside className="hidden print:hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-surface md:p-4">
         <div className="flex items-center justify-between gap-2 pb-4">
           <Link href="/dashboard/orders" className="min-w-0">
             <Logo />
@@ -129,7 +129,7 @@ export function DashboardShell({
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 print:hidden md:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/dashboard/orders" className="shrink-0">
             <Logo />
@@ -146,14 +146,14 @@ export function DashboardShell({
       </header>
 
       {/* Main page content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 md:px-8 md:py-8 md:pb-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 print:max-w-none print:p-0 md:px-8 md:py-8 md:pb-8">
         {children}
       </main>
 
       {/* Mobile bottom tab bar */}
       <nav
         aria-label="Dashboard tabs"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface print:hidden md:hidden"
       >
         {visibleItems.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);

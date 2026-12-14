@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Card } from "@/components/ui";
 import { ForbiddenView } from "@/components/dashboard/ForbiddenView";
 import { requirePageSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { buildTableQrUrl, generateTableQrSvg } from "@/lib/tables/qr";
+import { TablesManager } from "./TablesManager";
 
 export const metadata = {
   title: "Tables | TableTap",
@@ -15,19 +17,30 @@ async function TablesContent() {
     return <ForbiddenView />;
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Tables & QR codes</h1>
-        <p className="text-sm text-muted">
-          Create tables and print QR codes in MVP task 5.
-        </p>
-      </div>
+  const supabase = await createClient();
+  const [{ data: cafe }, { data: rawTables }] = await Promise.all([
+    supabase.from("cafe").select("name").limit(1).maybeSingle(),
+    supabase
+      .from("tables")
+      .select("id, number, label, active")
+      .order("number", { ascending: true }),
+  ]);
 
-      <Card>
-        <p className="text-sm text-muted">Table management is coming in MVP task 5.</p>
-      </Card>
-    </div>
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const tables = await Promise.all(
+    (rawTables ?? []).map(async (t) => {
+      const qrUrl = buildTableQrUrl(siteUrl, t.number);
+      const qrSvg = t.active ? await generateTableQrSvg(qrUrl) : "";
+      return { ...t, qrUrl, qrSvg };
+    }),
+  );
+
+  return (
+    <TablesManager
+      cafeName={cafe?.name ?? "TableTap"}
+      siteUrlConfigured={Boolean(siteUrl?.trim())}
+      tables={tables}
+    />
   );
 }
 
