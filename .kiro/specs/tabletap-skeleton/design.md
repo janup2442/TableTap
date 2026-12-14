@@ -101,6 +101,14 @@ RLS:
 - Manual checklist on the deployed site (task 10), including a phone for the QR and checkout.
 - No Playwright yet. It's added in MVP Task 1.
 
+## Database cautions (learned in task 2)
+
+- **Grants are not automatic on this project.** Tables created by migrations get no `select/insert/update/delete` for `anon`, `authenticated` or `service_role`, but do get `truncate`, which ignores RLS. Every migration that creates a table must `revoke all ... from anon, authenticated` and then grant exactly what is needed, including to `service_role`.
+- **Migration version must match.** `apply_migration` records its own timestamp. After applying, rename the local file in `supabase/migrations` to the version shown by `list_migrations`, so `supabase db push` never re-runs it.
+- **Never edit an applied migration.** Write a new migration for any change.
+- **Server-only tables** (RLS on, no policies) show an INFO notice "RLS Enabled No Policy" in the security advisor. That is intended.
+- **Access checks** live in `supabase/tests/smoke_access_checks.sql`. They roll back all writes and are safe to run on the hosted project.
+
 ## Cleanup
 
-When MVP work begins, a migration drops the `smoke_*` tables and the `smoke-images` bucket, and the skeleton pages are removed or replaced.
+When MVP work begins, a new migration drops the `smoke_*` tables, the `smoke_set_updated_at` function, the `smoke-images` storage policy and bucket (after deleting its files), and removes `smoke_orders` from the `supabase_realtime` publication. The skeleton pages are removed or replaced.
