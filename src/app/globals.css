@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
+/*
+ * TableTap theme. Light only: do not add dark mode or prefers-color-scheme styles.
+ * Palette inspired by HungerBox: deep indigo for actions and prices, lavender tints
+ * for soft buttons and chips, white cards on a light-grey page, and playful
+ * yellow, coral and lime accents used only for decoration.
+ * Use these through Tailwind classes, e.g. bg-primary, text-primary, bg-primary-soft,
+ * bg-surface, bg-page, border-line, text-muted, bg-success-soft, text-veg.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
+@theme {
+  /* Brand */
+  --color-primary: #3b1a8f; /* buttons, links, prices, active chip text */
+  --color-primary-hover: #2e1472;
+  --color-primary-soft: #efebfb; /* soft buttons, steppers, active chip bg */
+  --color-primary-soft-hover: #e2dbf7;
+  --color-on-primary: #ffffff;
+
+  /* Surfaces and text */
+  --color-page: #f5f5f7; /* app background */
+  --color-surface: #ffffff; /* cards, header, panels */
+  --color-line: #e6e4ee; /* borders and dividers */
+  --color-ink: #1c1b22; /* main text */
+  --color-muted: #6b6878; /* secondary text, 5.4:1 on white */
+
+  /* Status */
+  --color-success: #27702b;
+  --color-success-soft: #e6f4e1;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-danger: #c62828;
+  --color-danger-soft: #fdecea;
+
+  /* Food marks */
+  --color-veg: #1b8a3a;
+  --color-nonveg: #a0332b;
+
+  /* Decorative accents (never for text on white) */
+  --color-accent-yellow: #ffc928;
+  --color-accent-coral: #ff5a4e;
+  --color-accent-lime: #8dc63f;
+  --color-accent-peach: #fdebd8; /* suggestion cards */
+
+}
+
+/* Fonts reference next/font variables, so they must be inlined. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }

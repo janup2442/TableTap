@@ -25,19 +25,19 @@ async function Checks() {
           return (
             <li key={name} className="flex items-baseline gap-3">
               <span
-                className={check.ok ? "font-semibold text-green-700" : "font-semibold text-red-700"}
+                className={check.ok ? "font-semibold text-success" : "font-semibold text-danger"}
               >
                 {check.ok ? "PASS" : "FAIL"}
               </span>
               <span>{LABELS[name]}</span>
               {check.detail ? (
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">{check.detail}</span>
+                <span className="text-sm text-muted">{check.detail}</span>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">Checked at {report.checkedAt}</p>
+      <p className="text-sm text-muted">Checked at {report.checkedAt}</p>
     </>
   );
 }

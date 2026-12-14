@@ -15,6 +15,10 @@ Full product spec: #[[file:TableTap-Spec.md]]
 - Row Level Security on every table. `SUPABASE_SERVICE_ROLE_KEY` is used only in server code and never logged or sent to the browser.
 - Secrets live in environment variables only. Commit `.env.example`, never real values.
 - Every database change is a versioned SQL file in `supabase/migrations`. Ask the user before applying a migration to the hosted project.
-- Mobile first for customer pages.
+- UI (see spec section 8, "UI and design"):
+  - Style only with Tailwind CSS utility classes and the theme tokens in `src/app/globals.css`. No other CSS frameworks or component kits.
+  - Mobile first for every page, customer and dashboard alike. Design for a 360 px wide phone first, then add `sm:`, `md:` and `lg:` layouts for tablets and laptops.
+  - Light theme only. Never use `dark:` variants or `prefers-color-scheme`.
+  - Visual reference: HungerBox. Deep indigo primary, lavender soft buttons and chips, white cards on light grey, veg or non-veg marks, sticky cart bar, clear order status. Use only the theme tokens in `globals.css` (`primary`, `primary-soft`, `page`, `surface`, `line`, `ink`, `muted`, status and accent colors). Never hard-code hex colors in components. Never copy HungerBox's logo or images.
 - Every task ships with tests (Vitest for units, Playwright for e2e) and passes lint and typecheck.
 - One branch and pull request per task. Vercel preview deploy is checked before merging to `main`.
