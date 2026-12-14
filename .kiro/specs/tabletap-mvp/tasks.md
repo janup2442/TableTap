@@ -27,7 +27,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: register the owner, log in and out, create staff login, staff blocked from settings.
   - Requirements: 1, 2
 
-- [ ] 4. Menu management with photos and availability
+- [x] 4. Menu management with photos and availability
   - Categories and items CRUD with ordering, client-side resize to WebP, upload Server Action, `/media` images.
   - Availability toggle for owner and staff.
   - Tests: validation schemas, upload checks, category delete guard.
