@@ -78,3 +78,9 @@ Thumbs.db
 desktop.ini
 *.swp
 .idea/
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
