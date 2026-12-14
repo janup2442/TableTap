@@ -11,7 +11,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: home page at 360 px and laptop width, response headers present, `/status` still passes.
   - Requirements: 12.3, 12.5
 
-- [ ] 2. Database schema, RLS and access checks
+- [x] 2. Database schema, RLS and access checks
   - Migration: drop `smoke_*` objects, create the MVP tables, `app_role()`, `order_counters`, `rate_limits`, `create_order()`, `set_order_status()`, grants, RLS policies, Realtime publication for `orders`, and the `menu-images` bucket (public read, 2 MB, image types).
   - Generate TypeScript types into `src/lib/supabase/types.ts`.
   - Access checks in `supabase/tests/mvp_access_checks.sql` (anon, staff, owner) and advisor run.
