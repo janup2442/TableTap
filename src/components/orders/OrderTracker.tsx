@@ -74,15 +74,24 @@ function formatCountdown(totalSeconds: number): string {
 
 export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
   const { order, connectionState, refresh } = useLiveOrder(initialOrder);
-  const [nowMs, setNowMs] = useState<number>(() => Date.parse(initialOrder.created_at));
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
     if (order.status !== "pending_payment") return;
+    let expiredRequested = false;
     const tick = setInterval(() => {
-      setNowMs(Date.now());
+      const now = Date.now();
+      setNowMs(now);
+      if (
+        !expiredRequested &&
+        paymentSecondsRemaining(order.created_at, new Date(now)) === 0
+      ) {
+        expiredRequested = true;
+        void refresh();
+      }
     }, 1000);
     return () => clearInterval(tick);
-  }, [order.status]);
+  }, [order.status, order.created_at, refresh]);
 
   const cafeTitle = order.cafe?.name ?? "TableTap";
   const menuHref =
@@ -99,7 +108,9 @@ export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
 
   const countdownSeconds =
     order.status === "pending_payment"
-      ? paymentSecondsRemaining(order.created_at, new Date(nowMs))
+      ? nowMs === null
+        ? (order.payment_seconds_remaining ?? 0)
+        : paymentSecondsRemaining(order.created_at, new Date(nowMs))
       : null;
 
   return (
