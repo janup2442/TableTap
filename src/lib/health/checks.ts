@@ -2,11 +2,11 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CheckFns, CheckResult } from "./run";
 
-const BUCKET = "smoke-images";
+const BUCKET = "menu-images";
 
 async function database(): Promise<CheckResult> {
   const { error } = await createAdminClient()
-    .from("smoke_items")
+    .from("cafe")
     .select("id", { head: true, count: "exact" });
   return error ? { ok: false, detail: "read failed" } : { ok: true };
 }
@@ -38,15 +38,4 @@ async function razorpay(): Promise<CheckResult> {
     : { ok: false, detail: `missing: ${missing.join(", ")}` };
 }
 
-async function cron(): Promise<CheckResult> {
-  const { data, error } = await createAdminClient()
-    .from("smoke_cron_runs")
-    .select("ran_at")
-    .order("ran_at", { ascending: false })
-    .limit(1);
-  if (error) return { ok: false, detail: "read failed" };
-  if (!data || data.length === 0) return { ok: false, detail: "no run recorded yet" };
-  return { ok: true, detail: `last run ${data[0].ran_at}` };
-}
-
-export const liveChecks: CheckFns = { database, auth, storage, razorpay, cron };
+export const liveChecks: CheckFns = { database, auth, storage, razorpay };

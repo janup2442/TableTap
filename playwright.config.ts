@@ -30,9 +30,9 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: "npx next start -p 3100",
+        command: "npm run start -- -p 3100",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
+        timeout: 90_000,
       },
 });

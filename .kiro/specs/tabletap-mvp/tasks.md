@@ -11,7 +11,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: home page at 360 px and laptop width, response headers present, `/status` still passes.
   - Requirements: 12.3, 12.5
 
-- [ ] 2. Database schema, RLS and access checks
+- [x] 2. Database schema, RLS and access checks
   - Migration: drop `smoke_*` objects, create the MVP tables, `app_role()`, `order_counters`, `rate_limits`, `create_order()`, `set_order_status()`, grants, RLS policies, Realtime publication for `orders`, and the `menu-images` bucket (public read, 2 MB, image types).
   - Generate TypeScript types into `src/lib/supabase/types.ts`.
   - Access checks in `supabase/tests/mvp_access_checks.sql` (anon, staff, owner) and advisor run.
@@ -19,7 +19,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: `/status` passes.
   - Requirements: 1.5, 1.6, 3.2, 6.2, 6.6, 9.3
 
-- [ ] 3. Auth, one-time setup and role guards
+- [x] 3. Auth, one-time setup and role guards
   - `/setup`, `/login`, logout, `src/proxy.ts`, `lib/auth`, dashboard layout with nav (bottom tabs on phones, side nav on `md`).
   - Settings page: café profile and logo, wait-time settings, accepting-orders switch, staff login create and reset.
   - Set Supabase Auth Site URL and redirect URLs to the production and preview domains.
@@ -27,14 +27,14 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: register the owner, log in and out, create staff login, staff blocked from settings.
   - Requirements: 1, 2
 
-- [ ] 4. Menu management with photos and availability
+- [x] 4. Menu management with photos and availability
   - Categories and items CRUD with ordering, client-side resize to WebP, upload Server Action, `/media` images.
   - Availability toggle for owner and staff.
   - Tests: validation schemas, upload checks, category delete guard.
   - Check on preview: build a small menu with photos on a phone and on a laptop.
   - Requirements: 3
 
-- [ ] 5. Tables and printable QR codes
+- [x] 5. Tables and printable QR codes
   - Tables CRUD, deactivate instead of delete when orders exist, print sheet with QR codes (`qrcode` package, SVG).
   - Set `NEXT_PUBLIC_SITE_URL` in Vercel.
   - Check on preview: print preview shows one QR per table, scanning opens `/t/<n>`.

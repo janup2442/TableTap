@@ -1,3 +1,7 @@
+# Agent instructions
+
+**Read `HANDOFF.md` first.** It holds the full project context, rules, current state and next steps.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -4,7 +4,7 @@ export type CheckResult = {
   detail?: string;
 };
 
-export const CHECK_NAMES = ["database", "auth", "storage", "razorpay", "cron"] as const;
+export const CHECK_NAMES = ["database", "auth", "storage", "razorpay"] as const;
 export type CheckName = (typeof CHECK_NAMES)[number];
 
 export type CheckFns = Record<CheckName, () => Promise<CheckResult>>;
