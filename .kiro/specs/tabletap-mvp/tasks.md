@@ -40,7 +40,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: print preview shows one QR per table, scanning opens `/t/<n>`.
   - Requirements: 4
 
-- [ ] 6. Public menu and cart
+- [x] 6. Public menu and cart
   - `/` and `/t/[number]` with sticky category chips, veg-only toggle, item rows, Add and stepper, sticky cart bar, `localStorage` cart, laptop three-column layout, not-found for bad tables, paused-orders notice.
   - Tests: cart logic, table lookup.
   - Check on preview: browse and build a cart on a phone on blocked broadband.
