@@ -74,8 +74,10 @@ function paymentBadge(order: StaffOrder): {
 
 export function StaffOrdersQueue({
   initialOrders,
+  role = "staff",
 }: {
   initialOrders: StaffOrder[];
+  role?: "owner" | "staff";
 }) {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [activeTab, setActiveTab] = useState<ColumnKey>("new");
@@ -118,6 +120,15 @@ export function StaffOrdersQueue({
     map.completed.reverse();
     return map;
   }, [orders]);
+
+  const retryableRefunds = useMemo(
+    () =>
+      orders.filter(
+        (order) =>
+          order.payment_status === "refund_pending" && order.refund_id === null,
+      ),
+    [orders],
+  );
 
   async function runStatusMove(
     orderId: string,
@@ -165,6 +176,25 @@ export function StaffOrdersQueue({
       await refresh();
     } catch {
       setErrorMsg("Network error marking order paid.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function retryRefund(orderId: string) {
+    setErrorMsg(null);
+    setBusyId(orderId);
+    try {
+      const res = await fetch(`/api/owner/orders/${orderId}/retry-refund`, {
+        method: "POST",
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(body.error ?? "Couldn't retry refund right now.");
+      }
+      await refresh();
+    } catch {
+      setErrorMsg("Network error retrying refund.");
     } finally {
       setBusyId(null);
     }
@@ -407,6 +437,48 @@ export function StaffOrdersQueue({
           </Button>
         </div>
       </div>
+
+      {role === "owner" && retryableRefunds.length > 0 ? (
+        <Card className="border-warning bg-warning-soft">
+          <div className="flex flex-col gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-ink">
+                Refunds needing retry ({retryableRefunds.length})
+              </h2>
+              <p className="text-xs text-muted">
+                These paid orders were cancelled or rejected, but Razorpay did not
+                confirm a refund ID yet.
+              </p>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {retryableRefunds.map((order) => (
+                <li
+                  key={order.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2"
+                >
+                  <div className="min-w-0 text-sm">
+                    <span className="font-bold text-ink">
+                      #{order.order_number}
+                    </span>{" "}
+                    <span className="text-ink">{order.customer_name}</span> ·{" "}
+                    <span className="font-semibold tabular-nums text-ink">
+                      {formatPaise(order.total_paise)}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={busyId === order.id}
+                    onClick={() => void retryRefund(order.id)}
+                  >
+                    {busyId === order.id ? "Retrying..." : "Retry refund"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      ) : null}
 
       {errorMsg ? (
         <div

@@ -24,6 +24,10 @@ import { useCart } from "@/lib/cart/useCart";
 import type { PublicCafe, PublicMenuItem, PublicTable } from "@/lib/menu/public";
 import { formatPaise } from "@/lib/money";
 import { saveMyOrderToStorage } from "@/lib/orders/myOrdersStorage";
+import {
+  openRazorpayCheckout,
+  type RazorpayClientPayload,
+} from "@/lib/payments/checkoutClient";
 import { INDIAN_MOBILE_REGEX } from "@/lib/validation/orders";
 
 export function CheckoutForm({
@@ -112,6 +116,7 @@ export function CheckoutForm({
         token?: string;
         orderNumber?: number;
         totalPaise?: number;
+        razorpay?: RazorpayClientPayload;
       };
 
       if (!res.ok || !body.token) {
@@ -122,9 +127,12 @@ export function CheckoutForm({
         return;
       }
 
+      const orderToken = body.token;
+      const orderNum = body.orderNumber ?? 1;
+
       saveMyOrderToStorage({
-        token: body.token,
-        orderNumber: body.orderNumber ?? 1,
+        token: orderToken,
+        orderNumber: orderNum,
         type: mode.type,
         tableNumber: mode.type === "dine_in" ? mode.tableNumber : null,
         totalPaise: body.totalPaise ?? totalPaise,
@@ -132,7 +140,40 @@ export function CheckoutForm({
       });
 
       clearCart();
-      router.push(`/order/${encodeURIComponent(body.token)}`);
+
+      if (body.razorpay) {
+        const orderUrl = `/order/${encodeURIComponent(orderToken)}`;
+        const opened = await openRazorpayCheckout({
+          razorpay: body.razorpay,
+          cafeName: cafeTitle,
+          orderNumber: orderNum,
+          prefill: { name: trimmedName, contact: trimmedPhone },
+          onSuccess: async (rzpResponse) => {
+            await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                token: orderToken,
+                ...rzpResponse,
+              }),
+            }).catch(() => undefined);
+            router.push(orderUrl);
+          },
+          onDismiss: () => {
+            router.push(orderUrl);
+          },
+          onFailed: () => {
+            router.push(orderUrl);
+          },
+        });
+
+        if (!opened) {
+          router.push(orderUrl);
+        }
+        return;
+      }
+
+      router.push(`/order/${encodeURIComponent(orderToken)}`);
     } catch {
       setSubmitError("Network error while placing order. Please try again.");
       setSubmitting(false);
@@ -367,7 +408,7 @@ export function CheckoutForm({
                     >
                       <span className="text-sm font-semibold">Pay online</span>
                       <span className="text-xs text-muted">
-                        UPI, cards &amp; wallets (completes in payment step)
+                        UPI, cards &amp; wallets via Razorpay
                       </span>
                     </button>
                   </div>

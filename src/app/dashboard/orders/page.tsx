@@ -13,7 +13,7 @@ export const metadata = {
 
 async function OrdersContent() {
   await connection();
-  await requirePageSession();
+  const session = await requirePageSession();
   const supabase = await createClient();
 
   const [cafeRes, queueRes] = await Promise.all([
@@ -37,7 +37,10 @@ async function OrdersContent() {
       </Card>
 
       {queueRes.ok ? (
-        <StaffOrdersQueue initialOrders={queueRes.orders} />
+        <StaffOrdersQueue
+          initialOrders={queueRes.orders}
+          role={session.role}
+        />
       ) : (
         <Card className="border-danger bg-danger-soft">
           <p className="text-sm font-medium text-danger">

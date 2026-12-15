@@ -23,6 +23,7 @@ export type StaffOrder = {
   payment_method: "online" | "cash";
   payment_status: PaymentStatus;
   total_paise: number;
+  refund_id: string | null;
   reject_reason: string | null;
   placed_at: string | null;
   ready_at: string | null;
@@ -44,8 +45,10 @@ export function currentIstDateString(now: Date = new Date()): string {
 }
 
 /**
- * Loads the staff order queue (New, Preparing, Ready, and Completed today in IST).
- * Never includes `pending_payment`, `cancelled`, or `rejected` orders.
+ * Loads the staff order queue (New, Preparing, Ready, and Completed today in IST),
+ * plus any orders still awaiting a refund (`refund_pending`) so owners can
+ * retry failed Razorpay refunds (Requirement 9.5).
+ * Never includes `pending_payment` orders.
  */
 export async function loadStaffOrders(
   supabase: SupabaseClient<Database>,
@@ -56,10 +59,10 @@ export async function loadStaffOrders(
   const { data: rows, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, order_date, type, table_id, customer_name, customer_phone, status, payment_method, payment_status, total_paise, reject_reason, placed_at, ready_at, completed_at, created_at",
+      "id, order_number, order_date, type, table_id, customer_name, customer_phone, status, payment_method, payment_status, total_paise, refund_id, reject_reason, placed_at, ready_at, completed_at, created_at",
     )
     .or(
-      `status.in.(${QUEUE_STATUSES.join(",")}),and(status.eq.completed,order_date.eq.${todayIst})`,
+      `status.in.(${QUEUE_STATUSES.join(",")}),and(status.eq.completed,order_date.eq.${todayIst}),payment_status.eq.refund_pending`,
     )
     .order("created_at", { ascending: true });
 
@@ -126,6 +129,7 @@ export async function loadStaffOrders(
         payment_method: row.payment_method as "online" | "cash",
         payment_status: row.payment_status as PaymentStatus,
         total_paise: row.total_paise,
+        refund_id: row.refund_id,
         reject_reason: row.reject_reason,
         placed_at: row.placed_at,
         ready_at: row.ready_at,

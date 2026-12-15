@@ -6,6 +6,9 @@ afterEach(() => {
   cleanup();
 });
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/lib/realtime/useLiveOrder", () => ({
   useLiveOrder: (initialOrder: PublicOrder) => ({
     order: initialOrder,
@@ -57,10 +60,27 @@ function buildOrder(overrides: Partial<PublicOrder> = {}): PublicOrder {
 }
 
 describe("OrderTracker", () => {
-  it("renders the server remaining payment seconds immediately instead of resetting to 15:00", () => {
+  it("renders the server remaining payment seconds and Pay now action", () => {
     render(<OrderTracker initialOrder={buildOrder({ payment_seconds_remaining: 720 })} />);
     expect(screen.getByText("12:00")).toBeTruthy();
     expect(screen.queryByText("15:00")).toBeNull();
+    expect(screen.getByRole("button", { name: /Pay now/i })).toBeTruthy();
+  });
+
+  it("shows Start a new order button on cancelled online orders", () => {
+    render(
+      <OrderTracker
+        initialOrder={buildOrder({
+          status: "cancelled",
+          payment_seconds_remaining: null,
+        })}
+      />,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Start a new order with the same items",
+      }),
+    ).toBeTruthy();
   });
 
   it("shows wait estimate while active and hides it when ready", () => {

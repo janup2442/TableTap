@@ -8,6 +8,7 @@ const TOKEN = "t".repeat(43);
 const mockRequireApiRole = vi.fn();
 const mockBroadcastOrderUpdate = vi.fn();
 const mockComputeWait = vi.fn();
+const mockInitiateRefund = vi.fn();
 const mockRpc = vi.fn();
 let mockExistingOrder: Record<string, unknown> | null = null;
 
@@ -20,6 +21,9 @@ vi.mock("@/lib/realtime/broadcast", () => ({
 }));
 vi.mock("@/lib/orders/estimateServer", () => ({
   computeLiveEstimatedMinutes: (...args: unknown[]) => mockComputeWait(...args),
+}));
+vi.mock("@/lib/orders/paymentSettlement", () => ({
+  initiateOrderRefund: (...args: unknown[]) => mockInitiateRefund(...args),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -153,5 +157,52 @@ describe("PATCH /api/staff/orders/[id]/status", () => {
       status: "ready",
       estimatedMinutes: null,
     });
+  });
+
+  it("initiates Razorpay refund when rejecting a paid online order", async () => {
+    mockExistingOrder!.payment_method = "online";
+    mockExistingOrder!.payment_status = "paid";
+    mockComputeWait.mockResolvedValue(null);
+    mockInitiateRefund.mockResolvedValue({
+      ok: true,
+      paymentStatus: "refund_pending",
+      refundId: "rfnd_reject_1",
+    });
+    mockRpc.mockResolvedValue({
+      data: [
+        {
+          id: ORDER_ID,
+          token: TOKEN,
+          status: "rejected",
+          payment_method: "online",
+          payment_status: "paid",
+          razorpay_payment_id: "pay_123",
+          refund_id: null,
+          reject_reason: "Closed early",
+          total_paise: 9900,
+          ready_at: null,
+          completed_at: null,
+          created_at: "2026-12-15T07:00:00.000Z",
+        },
+      ],
+      error: null,
+    });
+
+    const res = await PATCH(
+      new Request(`http://localhost/api/staff/orders/${ORDER_ID}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          toStatus: "rejected",
+          rejectReason: "Closed early",
+        }),
+      }),
+      { params: Promise.resolve({ id: ORDER_ID }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockInitiateRefund).toHaveBeenCalledTimes(1);
+    const body = await res.json();
+    expect(body.order.payment_status).toBe("refund_pending");
+    expect(body.order.refund_id).toBe("rfnd_reject_1");
   });
 });

@@ -8,6 +8,7 @@ import {
 } from "@/lib/orders/estimate";
 import { evaluateOrderTransition } from "@/lib/orders/transitions";
 import { computeLiveEstimatedMinutes } from "@/lib/orders/estimateServer";
+import { initiateOrderRefund } from "@/lib/orders/paymentSettlement";
 import { staffStatusTransitionSchema } from "@/lib/validation/orders";
 import { broadcastOrderUpdate } from "@/lib/realtime/broadcast";
 import { log } from "@/lib/log";
@@ -140,7 +141,28 @@ export async function PATCH(
       );
     }
 
-    // Task 9 wires Razorpay refund here when rejecting a paid online order.
+    let finalPaymentStatus = updated.payment_status;
+    let finalRefundId = updated.refund_id;
+
+    if (
+      updated.status === "rejected" &&
+      updated.payment_method === "online" &&
+      updated.payment_status === "paid"
+    ) {
+      const refundResult = await initiateOrderRefund(
+        admin,
+        {
+          id: updated.id,
+          token: updated.token,
+          status: updated.status,
+          razorpay_payment_id: updated.razorpay_payment_id,
+          total_paise: updated.total_paise,
+        },
+        "rejected_by_cafe",
+      );
+      finalPaymentStatus = refundResult.paymentStatus;
+      finalRefundId = refundResult.refundId;
+    }
 
     const estimatedMinutes = await computeLiveEstimatedMinutes(admin, {
       status: updated.status,
@@ -165,7 +187,8 @@ export async function PATCH(
         order: {
           id: updated.id,
           status: updated.status,
-          payment_status: updated.payment_status,
+          payment_status: finalPaymentStatus,
+          refund_id: finalRefundId,
           reject_reason: updated.reject_reason,
           ready_at: updated.ready_at,
           completed_at: updated.completed_at,

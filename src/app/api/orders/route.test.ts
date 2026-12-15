@@ -3,8 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRpc = vi.fn();
 const mockConsumeRateLimit = vi.fn();
+const mockCreateRazorpayOrder = vi.fn();
+const mockOrderUpdate = vi.fn();
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/payments/razorpay", () => ({
+  getRazorpayPublicKeyId: () => "rzp_test_public",
+  createRazorpayOrder: (...args: unknown[]) => mockCreateRazorpayOrder(...args),
+}));
 vi.mock("@/lib/rateLimit", async () => {
   const actual = await vi.importActual<typeof import("@/lib/rateLimit")>(
     "@/lib/rateLimit",
@@ -18,6 +24,14 @@ vi.mock("@/lib/rateLimit", async () => {
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: (...args: unknown[]) => mockRpc(...args),
+    from: () => ({
+      update: (payload: unknown) => ({
+        eq: async () => {
+          mockOrderUpdate(payload);
+          return { error: null };
+        },
+      }),
+    }),
   }),
 }));
 
@@ -165,5 +179,82 @@ describe("POST /api/orders", () => {
       status: "placed",
     });
     expect(JSON.stringify(body)).not.toContain("9876543210");
+  });
+
+  it("creates Razorpay order for online payment and returns checkout details", async () => {
+    mockRpc.mockResolvedValue({
+      data: [
+        {
+          id: "order-uuid-online",
+          token: "tok_online_12345678901234567890123456",
+          order_number: 8,
+          total_paise: 9900,
+        },
+      ],
+      error: null,
+    });
+    mockCreateRazorpayOrder.mockResolvedValue({
+      id: "order_rzp_8",
+      amount: 9900,
+      currency: "INR",
+      receipt: "order-uuid-online",
+      status: "created",
+    });
+
+    const res = await POST(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          ...VALID_PAYLOAD,
+          type: "pickup",
+          tableNumber: null,
+          paymentMethod: "online",
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.status).toBe("pending_payment");
+    expect(body.razorpay).toEqual({
+      keyId: "rzp_test_public",
+      orderId: "order_rzp_8",
+      amountPaise: 9900,
+      currency: "INR",
+      timeoutSeconds: 900,
+    });
+    expect(mockOrderUpdate).toHaveBeenCalledWith({
+      razorpay_order_id: "order_rzp_8",
+    });
+  });
+
+  it("cancels pending order and returns 502 if Razorpay order creation fails", async () => {
+    mockRpc.mockResolvedValue({
+      data: [
+        {
+          id: "order-uuid-fail",
+          token: "tok_fail_1234567890123456789012345678",
+          order_number: 9,
+          total_paise: 9900,
+        },
+      ],
+      error: null,
+    });
+    mockCreateRazorpayOrder.mockRejectedValue(new Error("Razorpay down"));
+
+    const res = await POST(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        body: JSON.stringify({
+          ...VALID_PAYLOAD,
+          type: "pickup",
+          tableNumber: null,
+          paymentMethod: "online",
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(502);
+    expect(mockOrderUpdate).toHaveBeenCalledWith({ status: "cancelled" });
   });
 });

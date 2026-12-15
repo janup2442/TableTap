@@ -4,6 +4,11 @@ import { createOrderSchema } from "@/lib/validation/orders";
 import { generateOrderToken } from "@/lib/orders/token";
 import { consumeOrderRateLimit, extractClientIp } from "@/lib/rateLimit";
 import { log } from "@/lib/log";
+import { PAYMENT_WINDOW_SECONDS } from "@/lib/orders/expiry";
+import {
+  createRazorpayOrder,
+  getRazorpayPublicKeyId,
+} from "@/lib/payments/razorpay";
 import type { Json } from "@/lib/supabase/types";
 
 function mapCreateOrderRpcError(message: string): {
@@ -153,6 +158,73 @@ export async function POST(request: Request) {
     const initialStatus =
       input.paymentMethod === "cash" ? "placed" : "pending_payment";
 
+    let razorpayPayload:
+      | {
+          keyId: string;
+          orderId: string;
+          amountPaise: number;
+          currency: string;
+          timeoutSeconds: number;
+        }
+      | undefined;
+
+    if (input.paymentMethod === "online") {
+      const keyId = getRazorpayPublicKeyId();
+      if (!keyId) {
+        await admin
+          .from("orders")
+          .update({ status: "cancelled" })
+          .eq("id", row.id);
+        log.error("orders.razorpay.missing_key_id", { orderId: row.id });
+        return NextResponse.json(
+          { error: "Online payments are not configured yet." },
+          { status: 502 },
+        );
+      }
+
+      try {
+        const rzpOrder = await createRazorpayOrder({
+          amountPaise: row.total_paise,
+          receipt: row.id,
+          notes: {
+            order_id: row.id,
+            order_number: String(row.order_number),
+            type: input.type,
+          },
+        });
+
+        const { error: saveRzpError } = await admin
+          .from("orders")
+          .update({ razorpay_order_id: rzpOrder.id })
+          .eq("id", row.id);
+
+        if (saveRzpError) {
+          throw new Error(saveRzpError.message);
+        }
+
+        razorpayPayload = {
+          keyId,
+          orderId: rzpOrder.id,
+          amountPaise: row.total_paise,
+          currency: "INR",
+          timeoutSeconds: PAYMENT_WINDOW_SECONDS,
+        };
+      } catch (err) {
+        await admin
+          .from("orders")
+          .update({ status: "cancelled" })
+          .eq("id", row.id);
+        log.error("orders.razorpay.create_failed", {
+          orderId: row.id,
+          message: err instanceof Error ? err.message : "unknown",
+        });
+        return NextResponse.json(
+          { error: "Payment service is temporarily unavailable. Please try again." },
+          { status: 502 },
+        );
+      }
+    }
+
     log.info("orders.created", {
       orderId: row.id,
       orderNumber: row.order_number,
@@ -168,6 +240,7 @@ export async function POST(request: Request) {
         orderNumber: row.order_number,
         totalPaise: row.total_paise,
         status: initialStatus,
+        ...(razorpayPayload ? { razorpay: razorpayPayload } : {}),
       },
       { status: 201 },
     );

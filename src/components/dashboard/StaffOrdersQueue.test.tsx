@@ -31,6 +31,7 @@ const SAMPLE_ORDERS: StaffOrder[] = [
     payment_method: "cash",
     payment_status: "unpaid",
     total_paise: 9900,
+    refund_id: null,
     reject_reason: null,
     placed_at: "2026-12-15T07:00:00.000Z",
     ready_at: null,
@@ -58,6 +59,7 @@ const SAMPLE_ORDERS: StaffOrder[] = [
     payment_method: "online",
     payment_status: "paid",
     total_paise: 6000,
+    refund_id: null,
     reject_reason: null,
     placed_at: "2026-12-15T07:01:00.000Z",
     ready_at: "2026-12-15T07:05:00.000Z",
@@ -92,5 +94,26 @@ describe("StaffOrdersQueue", () => {
       name: "Confirm reject",
     })[0] as HTMLButtonElement;
     expect(confirmReject.disabled).toBe(true);
+  });
+
+  it("shows Retry refund action only to owner when refund_id is missing", () => {
+    const failedRefund: StaffOrder[] = [
+      {
+        ...SAMPLE_ORDERS[1],
+        id: "ord-rfnd",
+        order_number: 9,
+        status: "rejected",
+        payment_status: "refund_pending",
+        refund_id: null,
+      },
+    ];
+
+    const { rerender } = render(
+      <StaffOrdersQueue initialOrders={failedRefund} role="staff" />,
+    );
+    expect(screen.queryByRole("button", { name: "Retry refund" })).toBeNull();
+
+    rerender(<StaffOrdersQueue initialOrders={failedRefund} role="owner" />);
+    expect(screen.getByRole("button", { name: "Retry refund" })).toBeTruthy();
   });
 });

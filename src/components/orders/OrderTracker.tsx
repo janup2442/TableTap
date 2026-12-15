@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Badge, Button, Card, buttonClasses, cn } from "@/components/ui";
+import { cartStorageKey, type OrderMode } from "@/lib/cart/cart";
 import { formatPaise } from "@/lib/money";
 import {
   ORDER_STATUS_LABELS,
@@ -12,6 +14,10 @@ import {
 } from "@/lib/orders/estimate";
 import { paymentSecondsRemaining } from "@/lib/orders/expiry";
 import type { PublicOrder } from "@/lib/orders/readOrder";
+import {
+  openRazorpayCheckout,
+  type RazorpayClientPayload,
+} from "@/lib/payments/checkoutClient";
 import { useLiveOrder } from "@/lib/realtime/useLiveOrder";
 
 const TRACKER_STEPS: readonly { key: OrderStatus; label: string }[] = [
@@ -45,11 +51,25 @@ function statusGuidance(order: PublicOrder): string {
         : `Order #${order.order_number} is ready! Show this screen at the pickup counter.`;
     case "completed":
       return "Order completed. Thanks for ordering!";
-    case "rejected":
-      return order.reject_reason
+    case "rejected": {
+      const reason = order.reject_reason
         ? `Café couldn't take this order: ${order.reject_reason}`
         : "The café had to decline this order.";
+      if (order.payment_status === "refund_pending") {
+        return `${reason} Refund started to your original payment method.`;
+      }
+      if (order.payment_status === "refunded") {
+        return `${reason} Refund completed.`;
+      }
+      return reason;
+    }
     case "cancelled":
+      if (order.payment_status === "refund_pending") {
+        return "This order was cancelled. Your refund is in progress.";
+      }
+      if (order.payment_status === "refunded") {
+        return "This order was cancelled and your payment has been refunded.";
+      }
       return "This order was cancelled.";
   }
 }
@@ -73,8 +93,11 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
+  const router = useRouter();
   const { order, connectionState, refresh } = useLiveOrder(initialOrder);
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   useEffect(() => {
     if (order.status !== "pending_payment") return;
@@ -112,6 +135,108 @@ export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
         ? (order.payment_seconds_remaining ?? 0)
         : paymentSecondsRemaining(order.created_at, new Date(nowMs))
       : null;
+
+  const canPayNow =
+    order.status === "pending_payment" &&
+    countdownSeconds !== null &&
+    countdownSeconds > 0;
+
+  async function handlePayNow() {
+    setPaymentError(null);
+    setPaymentBusy(true);
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(order.token)}/retry-payment`,
+        { method: "POST" },
+      );
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        razorpay?: RazorpayClientPayload;
+      };
+
+      if (!res.ok || !body.razorpay) {
+        setPaymentError(body.error ?? "Couldn't open online payment.");
+        await refresh();
+        setPaymentBusy(false);
+        return;
+      }
+
+      const opened = await openRazorpayCheckout({
+        razorpay: body.razorpay,
+        cafeName: cafeTitle,
+        orderNumber: order.order_number,
+        prefill: { name: order.customer_name },
+        onSuccess: async (rzpResponse) => {
+          const verifyRes = await fetch("/api/payments/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: order.token,
+              ...rzpResponse,
+            }),
+          });
+          if (!verifyRes.ok) {
+            const vBody = (await verifyRes.json().catch(() => ({}))) as {
+              error?: string;
+            };
+            setPaymentError(
+              vBody.error ?? "Payment verification failed. Refreshing status...",
+            );
+          }
+          await refresh();
+          setPaymentBusy(false);
+        },
+        onDismiss: () => {
+          setPaymentBusy(false);
+        },
+        onFailed: () => {
+          setPaymentError("Payment wasn't completed. You can retry while time remains.");
+          void refresh();
+          setPaymentBusy(false);
+        },
+      });
+
+      if (!opened) {
+        setPaymentError("Couldn't load Razorpay Checkout. Check your connection and try again.");
+        setPaymentBusy(false);
+      }
+    } catch {
+      setPaymentError("Network error opening payment. Please try again.");
+      setPaymentBusy(false);
+    }
+  }
+
+  function handleReorderSameItems() {
+    const mode: OrderMode =
+      order.type === "dine_in" && order.table_number != null
+        ? { type: "dine_in", tableNumber: order.table_number }
+        : { type: "pickup" };
+    const checkoutHref =
+      mode.type === "pickup"
+        ? "/checkout?mode=pickup"
+        : `/checkout?mode=dine_in&table=${mode.tableNumber}`;
+
+    try {
+      const seedItems = order.items
+        .filter((item): item is typeof item & { menu_item_id: string } =>
+          Boolean(item.menu_item_id),
+        )
+        .map((item) => ({
+          menuItemId: item.menu_item_id,
+          name: item.name_snapshot,
+          pricePaise: item.price_paise_snapshot,
+          isVeg: true,
+          quantity: item.quantity,
+        }));
+      window.localStorage.setItem(
+        cartStorageKey(mode),
+        JSON.stringify(seedItems),
+      );
+    } catch {
+      // Ignore storage errors; user can still browse from checkout/menu.
+    }
+    router.push(checkoutHref);
+  }
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-page">
@@ -245,6 +370,43 @@ export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
                 );
               })}
             </ol>
+          ) : null}
+
+          {canPayNow ? (
+            <div className="mt-4 flex flex-col gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={paymentBusy}
+                onClick={() => void handlePayNow()}
+              >
+                {paymentBusy
+                  ? "Opening payment..."
+                  : `Pay now · ${formatPaise(order.total_paise)}`}
+              </Button>
+            </div>
+          ) : null}
+
+          {order.status === "cancelled" && order.payment_method === "online" ? (
+            <div className="mt-4">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={handleReorderSameItems}
+              >
+                Start a new order with the same items
+              </Button>
+            </div>
+          ) : null}
+
+          {paymentError ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-lg border border-danger bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+            >
+              {paymentError}
+            </div>
           ) : null}
         </Card>
 
