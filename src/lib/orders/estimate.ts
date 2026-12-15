@@ -63,3 +63,8 @@ export function calculateWaitMinutes(
 export function isTerminalStatus(status: string): boolean {
   return (TERMINAL_ORDER_STATUSES as readonly string[]).includes(status);
 }
+
+/** Customer-facing status label (shows "Delivered" when staff mark an order completed). */
+export function customerOrderStatusLabel(status: OrderStatus): string {
+  return status === "completed" ? "Delivered" : ORDER_STATUS_LABELS[status];
+}

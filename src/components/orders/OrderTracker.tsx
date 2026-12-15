@@ -8,7 +8,7 @@ import { Badge, Button, Card, buttonClasses, cn } from "@/components/ui";
 import { cartStorageKey, type OrderMode } from "@/lib/cart/cart";
 import { formatPaise } from "@/lib/money";
 import {
-  ORDER_STATUS_LABELS,
+  customerOrderStatusLabel,
   ORDER_STATUS_TONES,
   type OrderStatus,
 } from "@/lib/orders/estimate";
@@ -25,13 +25,15 @@ const TRACKER_STEPS: readonly { key: OrderStatus; label: string }[] = [
   { key: "accepted", label: "Accepted" },
   { key: "preparing", label: "Preparing" },
   { key: "ready", label: "Ready to pick" },
+  { key: "completed", label: "Delivered" },
 ];
 
 function stepIndexForStatus(status: OrderStatus): number {
   if (status === "placed") return 0;
   if (status === "accepted") return 1;
   if (status === "preparing") return 2;
-  if (status === "ready" || status === "completed") return 3;
+  if (status === "ready") return 3;
+  if (status === "completed") return 4;
   return -1;
 }
 
@@ -50,7 +52,7 @@ function statusGuidance(order: PublicOrder): string {
         ? `Order #${order.order_number} is ready! Collect from the counter or watch for staff.`
         : `Order #${order.order_number} is ready! Show this screen at the pickup counter.`;
     case "completed":
-      return "Order completed. Thanks for ordering!";
+      return "Order delivered. Thanks for ordering!";
     case "rejected": {
       const reason = order.reject_reason
         ? `Café couldn't take this order: ${order.reject_reason}`
@@ -287,7 +289,7 @@ export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={ORDER_STATUS_TONES[order.status]}>
-                {ORDER_STATUS_LABELS[order.status]}
+                {customerOrderStatusLabel(order.status)}
               </Badge>
               {connectionState !== "done" ? (
                 <span className="text-xs text-muted">
@@ -345,7 +347,7 @@ export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
           {showProgress ? (
             <ol
               aria-label="Order progress"
-              className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+              className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5"
             >
               {TRACKER_STEPS.map((step, index) => {
                 const reached = index <= activeStep;

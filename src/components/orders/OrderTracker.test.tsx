@@ -112,4 +112,19 @@ describe("OrderTracker", () => {
     );
     expect(screen.queryByText(/~.*min/)).toBeNull();
   });
+
+  it("shows Delivered status and step after Ready to pick when staff complete an order", () => {
+    render(
+      <OrderTracker
+        initialOrder={buildOrder({
+          status: "completed",
+          payment_status: "paid",
+          payment_seconds_remaining: null,
+        })}
+      />,
+    );
+    expect(screen.getAllByText("Delivered").length).toBe(2);
+    expect(screen.getByText("Ready to pick")).toBeTruthy();
+    expect(screen.getByText("Step 5")).toBeTruthy();
+  });
 });

@@ -6,7 +6,7 @@ import { Logo } from "@/components/Logo";
 import { Badge, Card, buttonClasses } from "@/components/ui";
 import { formatPaise } from "@/lib/money";
 import {
-  ORDER_STATUS_LABELS,
+  customerOrderStatusLabel,
   ORDER_STATUS_TONES,
 } from "@/lib/orders/estimate";
 import { useMyOrders } from "@/lib/orders/myOrdersStorage";
@@ -111,7 +111,7 @@ export function MyOrdersList() {
                           </Badge>
                           {live ? (
                             <Badge tone={ORDER_STATUS_TONES[live.status]}>
-                              {ORDER_STATUS_LABELS[live.status]}
+                              {customerOrderStatusLabel(live.status)}
                             </Badge>
                           ) : null}
                         </div>
