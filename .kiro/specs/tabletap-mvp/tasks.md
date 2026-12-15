@@ -52,7 +52,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: place a cash order at a table, see it on the tracking page.
   - Requirements: 6, 8, 10
 
-- [ ] 8. Staff dashboard with live queue
+- [x] 8. Staff dashboard with live queue
   - `/dashboard/orders` columns or tabs, `useLiveQueue`, sound toggle, accept, reject with reason, preparing, ready, complete, mark cash paid, broadcast after each change.
   - Tests: transitions, idempotent repeats, invalid moves return 409.
   - Check on preview: staff on a tablet moves an order, the customer's phone updates without reload.
