@@ -1,0 +1,309 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
+import { Badge, Button, Card, buttonClasses, cn } from "@/components/ui";
+import { formatPaise } from "@/lib/money";
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_TONES,
+  type OrderStatus,
+} from "@/lib/orders/estimate";
+import { paymentSecondsRemaining } from "@/lib/orders/expiry";
+import type { PublicOrder } from "@/lib/orders/readOrder";
+import { useLiveOrder } from "@/lib/realtime/useLiveOrder";
+
+const TRACKER_STEPS: readonly { key: OrderStatus; label: string }[] = [
+  { key: "placed", label: "Sent to café" },
+  { key: "accepted", label: "Accepted" },
+  { key: "preparing", label: "Preparing" },
+  { key: "ready", label: "Ready to pick" },
+];
+
+function stepIndexForStatus(status: OrderStatus): number {
+  if (status === "placed") return 0;
+  if (status === "accepted") return 1;
+  if (status === "preparing") return 2;
+  if (status === "ready" || status === "completed") return 3;
+  return -1;
+}
+
+function statusGuidance(order: PublicOrder): string {
+  switch (order.status) {
+    case "pending_payment":
+      return "Complete online payment within 15 minutes or this order cancels automatically.";
+    case "placed":
+      return "Your order has reached the café counter. Waiting for staff to accept.";
+    case "accepted":
+      return "The café has accepted your order and queued it for the kitchen.";
+    case "preparing":
+      return "Your food and drinks are being prepared right now.";
+    case "ready":
+      return order.type === "dine_in"
+        ? `Order #${order.order_number} is ready! Collect from the counter or watch for staff.`
+        : `Order #${order.order_number} is ready! Show this screen at the pickup counter.`;
+    case "completed":
+      return "Order completed. Thanks for ordering!";
+    case "rejected":
+      return order.reject_reason
+        ? `Café couldn't take this order: ${order.reject_reason}`
+        : "The café had to decline this order.";
+    case "cancelled":
+      return "This order was cancelled.";
+  }
+}
+
+function paymentDisplayText(order: PublicOrder): string {
+  if (order.payment_status === "refund_pending") return "Refund pending";
+  if (order.payment_status === "refunded") return "Refunded";
+  if (order.payment_status === "paid") {
+    return order.payment_method === "cash" ? "Paid at counter" : "Paid online";
+  }
+  if (order.payment_status === "failed") return "Payment failed";
+  return order.payment_method === "cash"
+    ? "Pay at counter"
+    : "Payment pending";
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export function OrderTracker({ initialOrder }: { initialOrder: PublicOrder }) {
+  const { order, connectionState, refresh } = useLiveOrder(initialOrder);
+  const [nowMs, setNowMs] = useState<number>(() => Date.parse(initialOrder.created_at));
+
+  useEffect(() => {
+    if (order.status !== "pending_payment") return;
+    const tick = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [order.status]);
+
+  const cafeTitle = order.cafe?.name ?? "TableTap";
+  const menuHref =
+    order.type === "dine_in" && order.table_number != null
+      ? `/t/${order.table_number}`
+      : "/";
+  const activeStep = stepIndexForStatus(order.status);
+  const showProgress = activeStep >= 0;
+  const showEstimate =
+    order.estimated_minutes != null &&
+    (order.status === "placed" ||
+      order.status === "accepted" ||
+      order.status === "preparing");
+
+  const countdownSeconds =
+    order.status === "pending_payment"
+      ? paymentSecondsRemaining(order.created_at, new Date(nowMs))
+      : null;
+
+  return (
+    <div className="flex min-h-full flex-1 flex-col bg-page">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex min-h-16 w-full max-w-3xl items-center justify-between gap-3 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-3">
+            {order.cafe?.logo_path ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/media/${order.cafe.logo_path}`}
+                alt={cafeTitle}
+                width={36}
+                height={36}
+                className="size-9 shrink-0 rounded-lg border border-line object-cover"
+              />
+            ) : (
+              <Logo className="shrink-0" />
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-lg font-bold text-ink">
+                  {cafeTitle}
+                </h1>
+                <Badge tone="primary">
+                  {order.type === "dine_in" && order.table_number != null
+                    ? `Table ${order.table_number}${order.table_label ? ` · ${order.table_label}` : ""}`
+                    : "Pickup"}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted">Order #{order.order_number}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/orders"
+              className={buttonClasses("outline")}
+            >
+              My orders
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6">
+        {/* Live status hero card */}
+        <Card accent>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={ORDER_STATUS_TONES[order.status]}>
+                {ORDER_STATUS_LABELS[order.status]}
+              </Badge>
+              {connectionState !== "done" ? (
+                <span className="text-xs text-muted">
+                  {connectionState === "realtime"
+                    ? "Live updates on"
+                    : "Auto-refreshing every 5s"}
+                </span>
+              ) : null}
+            </div>
+
+            {connectionState !== "done" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                onClick={() => void refresh()}
+              >
+                Refresh
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="text-2xl font-bold tracking-tight text-ink">
+                Order #{order.order_number}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {statusGuidance(order)}
+              </p>
+            </div>
+
+            {showEstimate ? (
+              <div className="rounded-xl border border-line bg-page px-4 py-2.5 text-right">
+                <p className="text-xs font-medium text-muted">Estimated wait</p>
+                <p className="text-lg font-bold tabular-nums text-ink">
+                  ~{order.estimated_minutes} min
+                </p>
+              </div>
+            ) : null}
+
+            {countdownSeconds !== null ? (
+              <div className="rounded-xl border border-warning bg-warning-soft px-4 py-2.5 text-right">
+                <p className="text-xs font-medium text-ink">Payment window</p>
+                <p
+                  className="text-lg font-bold tabular-nums text-ink"
+                  suppressHydrationWarning
+                >
+                  {formatCountdown(countdownSeconds)}
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {showProgress ? (
+            <ol
+              aria-label="Order progress"
+              className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              {TRACKER_STEPS.map((step, index) => {
+                const reached = index <= activeStep;
+                const current = index === activeStep;
+                return (
+                  <li
+                    key={step.key}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-xs font-semibold",
+                      current
+                        ? "border-primary bg-primary-soft text-primary"
+                        : reached
+                          ? "border-success bg-success-soft text-success"
+                          : "border-line bg-page text-muted",
+                    )}
+                  >
+                    <span className="block text-[11px] opacity-80">
+                      Step {index + 1}
+                    </span>
+                    <span>{step.label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+        </Card>
+
+        {/* Bill & items card */}
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div>
+              <h2 className="text-base font-bold text-ink">Order summary</h2>
+              <p className="text-xs text-muted">
+                For {order.customer_name} ·{" "}
+                <span suppressHydrationWarning>
+                  {new Date(order.created_at).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </span>
+              </p>
+            </div>
+            <Badge
+              tone={
+                order.payment_status === "paid"
+                  ? "success"
+                  : order.payment_status === "failed"
+                    ? "danger"
+                    : "neutral"
+              }
+            >
+              {paymentDisplayText(order)}
+            </Badge>
+          </div>
+
+          <ul className="divide-y divide-line">
+            {order.items.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 py-3 text-sm"
+              >
+                <div className="min-w-0">
+                  <span className="font-semibold tabular-nums text-ink">
+                    {item.quantity} ×{" "}
+                  </span>
+                  <span className="font-medium text-ink">
+                    {item.name_snapshot}
+                  </span>
+                </div>
+                <span className="shrink-0 font-semibold tabular-nums text-ink">
+                  {formatPaise(item.price_paise_snapshot * item.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-2 flex items-center justify-between border-t border-line pt-3 text-base font-bold text-ink">
+            <span>Total</span>
+            <span className="tabular-nums">{formatPaise(order.total_paise)}</span>
+          </div>
+        </Card>
+
+        <div className="flex flex-wrap gap-3">
+          <Link href={menuHref} className={buttonClasses("primary")}>
+            Order more
+          </Link>
+          <Link
+            href="/orders"
+            className={buttonClasses("outline")}
+          >
+            View my orders
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}
