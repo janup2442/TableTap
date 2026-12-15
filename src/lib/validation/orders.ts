@@ -57,3 +57,35 @@ export const createOrderSchema = z
   });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+export const staffStatusTransitionSchema = z
+  .object({
+    toStatus: z.enum([
+      "accepted",
+      "rejected",
+      "preparing",
+      "ready",
+      "completed",
+    ]),
+    rejectReason: z
+      .string()
+      .trim()
+      .max(200, "Reject reason must be 200 characters or fewer.")
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.toStatus === "rejected" &&
+      (!data.rejectReason || data.rejectReason.length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["rejectReason"],
+        message: "Please enter a short reason for rejecting this order.",
+      });
+    }
+  });
+
+export type StaffStatusTransitionInput = z.infer<
+  typeof staffStatusTransitionSchema
+>;
