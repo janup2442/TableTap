@@ -46,7 +46,7 @@ All tasks are committed to the `mvp` branch and pushed after each task. Each tas
   - Check on preview: browse and build a cart on a phone on blocked broadband.
   - Requirements: 5
 
-- [ ] 7. Cash dine-in ordering and tracking page
+- [x] 7. Cash dine-in ordering and tracking page
   - `/checkout`, `POST /api/orders` (validation, honeypot, rate limit, `create_order()`), `/order/[token]`, `GET /api/orders/[token]`, `useLiveOrder` with polling fallback, estimate, `/orders` (My orders).
   - Tests: order creation rules, rate limit, estimate, token, API never returns phone.
   - Check on preview: place a cash order at a table, see it on the tracking page.
